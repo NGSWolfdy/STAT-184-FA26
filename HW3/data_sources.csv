@@ -1,0 +1,3 @@
+dataset,description,publisher,dataset_id,url,format,license,downloaded,file
+Facility points,"Libraries - Locations, Contact Information, and Usual Hours of Operation",City of Chicago Data Portal (Chicago Public Library),x8fc-8rcq,https://data.cityofchicago.org/Education/Libraries-Locations-Contact-Information-and-Usual-/x8fc-8rcq,CSV,See City of Chicago Data Portal Terms of Use,2026-11-08,data/x8fc-8rcq.csv
+Area boundaries,Boundaries - Community Areas,City of Chicago Data Portal,igwz-8jzy,https://data.cityofchicago.org/Facilities-Geographic-Boundaries/Boundaries-Community-Areas/igwz-8jzy,GeoJSON,See City of Chicago Data Portal Terms of Use,2026-11-08,data/chicago_community_areas.geojson
