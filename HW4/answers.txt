@@ -1,0 +1,24 @@
+STAT 184 - Homework 4
+Andrew Whalen
+
+Question 1 (f)
+
+The first split in my decision tree uses Petal.Length with a cutoff of 2.4.
+One of the terminal nodes predicts the species setosa.
+
+Question 2 (c)
+
+All three random forests (25, 100, and 500 trees) had the same OOB error of
+0.05. The error did not decrease as the number of trees increased; it stayed
+the same.
+
+Question 2 (d)
+
+During the first 80-100 trees, the OOB error moves around a lot, but then it
+starts to level off. It stays close to 0.05 from around 80-100 trees through
+500 trees.
+
+Question 2 (e)
+
+Petal.Width and Petal.Length have the largest variable importance scores.
+Their scores are much higher than Sepal.Length and Sepal.Width.

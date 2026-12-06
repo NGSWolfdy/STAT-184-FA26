@@ -1,0 +1,216 @@
+> # HW4
+> # Andrew Whalen
+> # STAT 184
+> 
+> library(caret)
+Loading required package: ggplot2
+Loading required package: lattice
+> library(rpart)
+> library(rpart.plot)
+> library(randomForest)
+randomForest 4.7-1.2
+Type rfNews() to see new features/changes/bug fixes.
+
+Attaching package: ‘randomForest’
+
+The following object is masked from ‘package:ggplot2’:
+
+    margin
+
+> library(ggplot2)
+> 
+> dir.create("plots", showWarnings = FALSE)
+> 
+> # Question 1 Part a
+> flowers <- datasets::iris
+> head(flowers)
+  Sepal.Length Sepal.Width Petal.Length Petal.Width Species
+1          5.1         3.5          1.4         0.2  setosa
+2          4.9         3.0          1.4         0.2  setosa
+3          4.7         3.2          1.3         0.2  setosa
+4          4.6         3.1          1.5         0.2  setosa
+5          5.0         3.6          1.4         0.2  setosa
+6          5.4         3.9          1.7         0.4  setosa
+> dim(flowers)
+[1] 150   5
+> table(flowers$Species)
+
+    setosa versicolor  virginica 
+        50         50         50 
+> 
+> # Question 1 Part b
+> set.seed(1400)
+> train_rows <- createDataPartition(
++   flowers$Species, p = 0.80, list = FALSE
++ )
+> train_data <- flowers[train_rows, ]
+> test_data <- flowers[-train_rows, ]
+> 
+> data.frame(training_rows = nrow(train_data),
++            test_rows = nrow(test_data))
+  training_rows test_rows
+1           120        30
+> table(train_data$Species)
+
+    setosa versicolor  virginica 
+        40         40         40 
+> table(test_data$Species)
+
+    setosa versicolor  virginica 
+        10         10         10 
+> 
+> # Question 1 Part c
+> control <- trainControl(method = "none")
+> 
+> set.seed(1401)
+> tree_fit <- train(
++   Species ~ ., data = train_data,
++   method = "rpart",
++   trControl = control,
++   tuneGrid = data.frame(cp = 0.01)
++ )
+> tree_fit
+CART 
+
+120 samples
+  4 predictor
+  3 classes: 'setosa', 'versicolor', 'virginica' 
+
+No pre-processing
+Resampling: None 
+> 
+> rpart.plot(tree_fit$finalModel, extra = 0)
+> 
+> png("plots/q1c_tree.png", width = 1800, height = 1300, res = 200)
+> rpart.plot(tree_fit$finalModel, extra = 0)
+> dev.off()
+windows 
+      2 
+> 
+> # Question 1 Part d
+> tree_pred <- predict(tree_fit, newdata = test_data)
+> 
+> tree_results <- data.frame(
++   observed = test_data$Species,
++   predicted = tree_pred
++ )
+> head(tree_results)
+  observed predicted
+1   setosa    setosa
+2   setosa    setosa
+3   setosa    setosa
+4   setosa    setosa
+5   setosa    setosa
+6   setosa    setosa
+> length(tree_pred)
+[1] 30
+> 
+> # Question 1 Part e
+> tree_cm <- confusionMatrix(
++   data = tree_pred,
++   reference = test_data$Species
++ )
+> tree_cm$table
+            Reference
+Prediction   setosa versicolor virginica
+  setosa         10          0         0
+  versicolor      0         10         2
+  virginica       0          0         8
+> 
+> # Question 2 Part a
+> set.seed(1402)
+> forest_25 <- train(
++   Species ~ ., data = train_data, method = "rf",
++   trControl = control, tuneGrid = data.frame(mtry = 2),
++   ntree = 25, importance = TRUE
++ )
+> 
+> set.seed(1402)
+> forest_100 <- train(
++   Species ~ ., data = train_data, method = "rf",
++   trControl = control, tuneGrid = data.frame(mtry = 2),
++   ntree = 100, importance = TRUE
++ )
+> 
+> set.seed(1402)
+> forest_500 <- train(
++   Species ~ ., data = train_data, method = "rf",
++   trControl = control, tuneGrid = data.frame(mtry = 2),
++   ntree = 500, importance = TRUE
++ )
+> forest_500
+Random Forest 
+
+120 samples
+  4 predictor
+  3 classes: 'setosa', 'versicolor', 'virginica' 
+
+No pre-processing
+Resampling: None 
+> 
+> # Question 2 Part b
+> forest_comparison <- data.frame(
++   trees = c(25, 100, 500),
++   oob_error = c(
++     forest_25$finalModel$err.rate[25, "OOB"],
++     forest_100$finalModel$err.rate[100, "OOB"],
++     forest_500$finalModel$err.rate[500, "OOB"]
++   )
++ )
+> 
+> forest_comparison
+  trees oob_error
+1    25      0.05
+2   100      0.05
+3   500      0.05
+> 
+> p_b <- ggplot(forest_comparison, aes(trees, oob_error)) +
++   geom_line() + geom_point(size = 3) +
++   scale_x_continuous(breaks = c(25, 100, 500)) +
++   scale_y_continuous(limits = c(0, NA)) +
++   labs(x = "Number of trees", y = "OOB error (proportion)",
++        title = "Three random forests: same data and mtry") +
++   theme_bw()
+> print(p_b)
+> ggsave("plots/q2b_three_forests.png", p_b, width = 7, height = 5, dpi = 200)
+> 
+> # Question 2 Part d
+> oob_curve <- data.frame(
++   trees = 1:500,
++   oob_error = forest_500$finalModel$err.rate[, "OOB"]
++ )
+> 
+> p_d <- ggplot(oob_curve, aes(trees, oob_error)) +
++   geom_line() +
++   scale_y_continuous(limits = c(0, NA)) +
++   labs(x = "Number of trees used so far",
++        y = "OOB error (proportion)",
++        title = "OOB error as the 500-tree forest grows") +
++   theme_bw()
+> print(p_d)
+> ggsave("plots/q2d_oob_curve.png", p_d, width = 7, height = 5, dpi = 200)
+> 
+> # Question 2 Part e
+> forest_importance <- varImp(forest_500)
+> plot(forest_importance)
+> 
+> png("plots/q2e_importance.png", width = 1600, height = 1200, res = 200)
+> print(plot(forest_importance))
+> dev.off()
+windows 
+      2 
+> 
+> # Question 2 Part f
+> forest_pred <- predict(forest_500, newdata = test_data)
+> length(forest_pred)
+[1] 30
+> forest_cm <- confusionMatrix(
++   data = forest_pred, reference = test_data$Species
++ )
+> forest_cm$table
+            Reference
+Prediction   setosa versicolor virginica
+  setosa         10          0         0
+  versicolor      0         10         2
+  virginica       0          0         8
+> 
