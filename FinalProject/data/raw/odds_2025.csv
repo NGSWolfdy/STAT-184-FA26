@@ -1,0 +1,31 @@
+team,title_odds,win_total,actual_wins,actual_losses,result
+Boston Celtics,+325,58.5,61,21,over
+Oklahoma City Thunder,+675,57.5,68,14,over
+New York Knicks,+700,53.5,51,31,under
+Philadelphia 76ers,+1000,50.5,24,58,under
+Dallas Mavericks,+1100,49.5,39,43,under
+Denver Nuggets,+1100,51.5,50,32,under
+Minnesota Timberwolves,+1100,51.5,49,33,under
+Milwaukee Bucks,+1400,49.5,48,34,under
+Phoenix Suns,+1500,48.5,36,46,under
+Cleveland Cavaliers,+3500,48.5,64,18,over
+Memphis Grizzlies,+3500,47.5,48,34,over
+Orlando Magic,+4000,47.5,41,41,under
+Golden State Warriors,+4000,43.5,48,34,over
+Los Angeles Lakers,+4000,43.5,50,32,over
+Miami Heat,+5000,44.5,37,45,under
+New Orleans Pelicans,+5000,46.5,21,61,under
+Indiana Pacers,+6600,46.5,50,32,over
+Sacramento Kings,+6600,46.5,40,42,under
+Houston Rockets,+8000,43.5,52,30,over
+Los Angeles Clippers,+12500,35.5,50,32,over
+San Antonio Spurs,+15000,35.5,34,48,under
+Atlanta Hawks,+50000,36.5,40,42,over
+Utah Jazz,+50000,28.5,17,65,under
+Detroit Pistons,+100000,25.5,44,38,over
+Charlotte Hornets,+100000,30.5,19,63,under
+Chicago Bulls,+100000,28.5,39,43,over
+Brooklyn Nets,+100000,19.5,26,56,over
+Portland Trail Blazers,+100000,21.5,36,46,over
+Toronto Raptors,+100000,29.5,30,52,over
+Washington Wizards,+100000,20.5,18,64,under

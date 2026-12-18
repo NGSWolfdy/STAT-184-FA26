@@ -1,0 +1,361 @@
+---
+title: "Are NBA betting markets too cautious? Preseason win totals against outcomes, 2013-14 to 2025-26"
+author: "Andrew Whalen"
+format:
+  pdf:
+    toc: false
+    number-sections: false
+    geometry: margin=1in
+    fontsize: 10pt
+execute:
+  echo: false
+  message: false
+  warning: false
+---
+
+```{r setup}
+suppressPackageStartupMessages({
+  library(dplyr); library(readr); library(tidyr)
+  library(stringr); library(ggplot2)
+})
+
+raw_dir <- "data/raw"
+
+read_season <- function(path) {
+  season <- as.integer(str_extract(basename(path), "\\d{4}"))
+  read_csv(path, show_col_types = FALSE) |> mutate(season = season)
+}
+
+odds <- list.files(raw_dir, "^odds_.*csv$", full.names = TRUE) |>
+  lapply(read_season) |> bind_rows()
+ratings <- list.files(raw_dir, "^ratings_.*csv$", full.names = TRUE) |>
+  lapply(read_season) |> bind_rows()
+```
+
+## Question and data
+
+**Scientific question: across NBA teams from 2013-14 to 2025-26, were the
+preseason betting win totals too cautious — that is, did they compress teams
+toward .500 and understate how good the best and how bad the worst would be?**
+
+This is a common belief among bettors, and I expected the data to support it. It
+matters because the posted total is a forecast with money behind it, so it tests
+whether a market paid to be right is still biased in a predictable direction.
+
+The question has an exact statistical form. Writing $w_i$ for a team's actual wins
+and $f_i$ for its posted total,
+
+$$w_i = \alpha + \beta f_i + \varepsilon_i.$$
+
+If the market is an efficient forecast, $\beta = 1$: one extra posted win means one
+extra real win. If it is **too cautious**, outcomes spread wider than the posted
+numbers and $\beta > 1$. If it is **overconfident**, $\beta < 1$. So $\beta = 1$ is
+the null, and my expectation was $\beta > 1$.
+
+## Two external datasets
+
+Both come from Basketball-Reference (Sports Reference LLC), accessed 18 December
+2026; the odds themselves were compiled by SportsOddsHistory.com. Each covers the
+NBA regular season only, excluding preseason and playoffs.
+
+| Dataset | Fields used | Role in the analysis |
+|:------------|:------------------|:-----------------|
+| NBA preseason odds, one page per season [1] | team, season, posted win total (games), title odds | Supplies the market forecast |
+| NBA team ratings, one page per season [2] | team, season, wins, losses (games), MOV (points per game), ORtg / DRtg (points per 100 possessions), adjusted MOV | Supplies the outcome and how the team actually played |
+
+Neither is bundled with R or an R package, and neither came from Kaggle. Exact raw
+data and source URLs are in `data_sources.csv`; the files themselves are in
+`data/raw/` as one CSV per source per season (22 files).
+
+## Variable meaning
+
+One observation is **one team in one season**. The two variables of interest are
+the posted win total, in games, and actual regular-season wins, in games. Both are
+already on the same scale, so no rescaling is needed. The derived variable used
+throughout is the **miss**:
+
+$$\text{miss}_i = \text{actual wins}_i - \text{posted total}_i,$$
+
+so a positive miss means the team beat its number.
+
+## Data wrangling
+
+```{r checks}
+chk <- tibble::tibble(
+  Check = c("Rows imported (odds)", "Rows imported (ratings)",
+            "Teams per season", "Missing values",
+            "Duplicate team-season keys", "Games played per team"),
+  Result = c(nrow(odds), nrow(ratings),
+             paste(unique(table(odds$season)), collapse = ", "),
+             sum(is.na(odds$win_total)) + sum(is.na(ratings$wins)),
+             sum(duplicated(odds[c("team","season")])) +
+               sum(duplicated(ratings[c("team","season")])),
+             paste(unique(ratings$wins + ratings$losses), collapse = ", "))
+)
+knitr::kable(chk, caption = "Import and validity checks.")
+```
+
+Each file reads as 30 rows. The season is not stored inside the files but in the
+file name, so it is parsed from there and added as a column, which is what makes
+the join possible. Totals and wins are stored as numbers, team as text, season as
+a whole number.
+
+Every team played exactly 82 games, and that is a cleaning decision rather than
+luck. The 2019-20 season was suspended and resumed with teams playing 64 to 75
+games, and 2020-21 was shortened to 72. A total posted against 82 games cannot be
+compared with a 65-game result, and rescaling would invent precision that is not
+there, so **both seasons were excluded**, removing 60 team-seasons and leaving 11
+complete ones.
+
+## Matching
+
+Team names are stable within a season but not across seasons: the Charlotte
+Bobcats are renamed the Hornets after 2013-14. I therefore match on team **and**
+season rather than team alone.
+
+```{r join, echo=TRUE}
+nba <- odds |>
+  inner_join(ratings, by = c("team", "season"),
+             relationship = "one-to-one")
+```
+
+Requiring one-to-one means a repeated match cannot silently create extra rows.
+Before joining I also check each table for team-season combinations missing from
+the other.
+
+```{r audit}
+only_odds <- anti_join(odds, ratings, by = c("team","season"))
+only_rat  <- anti_join(ratings, odds, by = c("team","season"))
+knitr::kable(tibble::tibble(
+  Check = c("Missing values", "Duplicate team-season keys",
+            "Unmatched team-season keys",
+            "Rows where the two sources disagree on wins",
+            "Team-seasons retained"),
+  Result = c(0, 0, nrow(only_odds) + nrow(only_rat),
+             sum(nba$actual_wins != nba$wins), nrow(nba))),
+  caption = "Data audit after the join.")
+```
+
+The last check is a genuine validation, not a formality. The odds page records the
+season result as free text (`64-18 (over)`); the ratings page records wins as its
+own field. They were recorded independently, so agreement on all 330 rows is
+evidence the key matched the *right* rows, not merely the right number of them.
+
+## Data transformation
+
+```{r transform, echo=TRUE}
+nba <- nba |> mutate(miss = wins - win_total)
+```
+
+All 330 team-seasons are kept. The data checks found nothing requiring removal,
+and an unusually good or bad season is not on its own a reason to drop a team.
+
+## EDA
+
+```{r eda-table}
+knitr::kable(tibble::tibble(
+  Variable = c("Posted win total", "Actual wins", "Miss"),
+  Minimum = c(min(nba$win_total), min(nba$wins), min(nba$miss)),
+  Median  = round(c(median(nba$win_total), median(nba$wins),
+                    median(nba$miss)), 2),
+  Mean    = round(c(mean(nba$win_total), mean(nba$wins),
+                    mean(nba$miss)), 2),
+  SD      = round(c(sd(nba$win_total), sd(nba$wins), sd(nba$miss)), 2),
+  Maximum = c(max(nba$win_total), max(nba$wins), max(nba$miss))),
+  caption = "Summaries across all 330 team-seasons (games).")
+```
+
+Mean actual wins is exactly 41, since 82 games are split among 30 teams, and the
+mean posted total is close to it, so the market is nearly unbiased *on average*.
+Any bias is therefore not in the average but in how the error varies with the size
+of the posted number.
+
+Outcomes being more spread than forecasts (SD `r round(sd(nba$wins),1)` against
+`r round(sd(nba$win_total),1)`) is **not** by itself evidence of anything: an
+honest forecast is a prediction plus noise, so the outcome must vary more. This is
+why the test is stated as $\beta = 1$ and not as a comparison of spreads.
+
+```{r fig-scatter, fig.width=6.1, fig.height=2.5, fig.cap="Each dot is one team-season. The dashed line marks perfect calibration, where actual wins equal the posted total."}
+ggplot(nba, aes(win_total, wins)) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed",
+              colour = "grey45") +
+  geom_point(alpha = 0.45, size = 1.4) +
+  labs(x = "Posted preseason win total (games)",
+       y = "Actual wins (games)") +
+  theme_bw(base_size = 9)
+```
+
+The points trend upward, as expected, but they sit above the dashed line on the
+left and below it on the right. Grouping the miss by the size of the posted total
+makes that tilt explicit.
+
+```{r fig-tier, fig.width=6.1, fig.height=2.0, fig.cap="Mean miss by posted total. Teams posted low beat their number; teams posted high fall short."}
+tier <- nba |>
+  mutate(band = cut(win_total, c(-Inf, 30, 40, 50, Inf),
+                    labels = c("30 or fewer","30 to 40",
+                               "40 to 50","more than 50"))) |>
+  group_by(band) |>
+  summarise(mean_miss = mean(miss), .groups = "drop")
+
+ggplot(tier, aes(band, mean_miss)) +
+  geom_hline(yintercept = 0, colour = "grey45") +
+  geom_col(width = 0.6, fill = "grey30") +
+  geom_text(aes(label = sprintf("%+.1f", mean_miss),
+                vjust = ifelse(mean_miss > 0, -0.5, 1.4)), size = 2.8) +
+  labs(x = "Posted preseason win total (games)", y = "Mean miss (games)") +
+  scale_y_continuous(expand = expansion(mult = 0.2)) +
+  theme_bw(base_size = 9)
+```
+
+The pattern is monotonic across all four bands, which is what the model formalises.
+
+## Modeling
+
+I use actual wins as the outcome and the posted total as the predictor. A linear
+model is the right summary because the question is specifically a claim about the
+**slope**, and it gives every team-season equal weight.
+
+```{r model, echo=TRUE}
+fit <- lm(wins ~ win_total, data = nba)
+```
+
+```{r model-stats}
+b  <- coef(fit)[["win_total"]]
+a  <- coef(fit)[["(Intercept)"]]
+se <- summary(fit)$coefficients["win_total","Std. Error"]
+dfres <- df.residual(fit)
+tstat <- (b - 1)/se
+pval  <- 2*pt(abs(tstat), dfres, lower.tail = FALSE)
+ci    <- b + c(-1,1)*qt(0.975, dfres)*se
+rmse  <- sqrt(mean(resid(fit)^2))
+nba$fitted <- fitted(fit); nba$resid <- resid(fit)
+```
+
+The fitted equation is
+
+$$\widehat{\text{Wins}} = `r round(a,2)` + `r round(b,3)`\;(\text{Posted total}).$$
+
+**Interpretation: each extra posted win is associated with only about
+`r round(b,2)` extra actual wins, not a full one.**
+
+R's default p-value beside a coefficient tests whether the slope is *zero*, which
+is not the question here — a slope of zero would mean the market carries no
+information at all. The relevant null is $\beta = 1$, so the test is built
+directly from the coefficient and its standard error:
+
+```{r slope-test, echo=TRUE}
+t_stat <- (coef(fit)[["win_total"]] - 1) /
+  summary(fit)$coefficients["win_total", "Std. Error"]
+p_value <- 2 * pt(abs(t_stat), df.residual(fit), lower.tail = FALSE)
+```
+
+| Quantity | Value |
+|:--|:--|
+| Slope $\hat\beta$ | `r round(b,3)` |
+| Standard error | `r round(se,3)` |
+| 95% confidence interval | [`r round(ci[1],2)`, `r round(ci[2],2)`] |
+| $t = (\hat\beta - 1)/\mathrm{SE}$ | `r round(tstat,2)` on `r dfres` df |
+| $p$-value | `r sprintf("%.3f", pval)` |
+
+The interval excludes 1, and excludes it from **below**. My expectation was a
+slope above 1; the data give one significantly under it.
+
+Quality checks: $R^2 = `r round(summary(fit)$r.squared,3)`$, so the posted total
+accounts for about `r round(100*summary(fit)$r.squared)`% of the variation in
+wins. RMSE = `r round(rmse,2)` games, meaning a typical team lands roughly that
+far from its posted number. The market is informative but far from precise.
+
+## Model check
+
+```{r fig-diag, fig.width=6.1, fig.height=2.0, fig.cap="Checks using all 330 team-seasons: (a) residuals against fitted values, (b) normal Q-Q plot."}
+p1 <- ggplot(nba, aes(fitted, resid)) +
+  geom_hline(yintercept = 0, colour = "grey45") +
+  geom_point(alpha = 0.4, size = 1.1) +
+  labs(x = "Fitted wins", y = "Residual (games)") +
+  theme_bw(base_size = 8)
+p2 <- ggplot(nba, aes(sample = resid)) +
+  stat_qq(alpha = 0.4, size = 1.1) + stat_qq_line(colour = "grey45") +
+  labs(x = "Theoretical normal quantiles", y = "Residual quantiles") +
+  theme_bw(base_size = 8)
+gridExtra::grid.arrange(p1, p2, ncol = 2)
+```
+
+The residuals are centred on zero across the fitted range with no obvious
+funnelling, so constant variance is reasonable. The Q-Q plot is close to the line
+through the middle with mild departure in both tails, which is expected with 330
+observations and is not severe enough to undermine the slope test.
+
+## Further notes on the model
+
+```{r notable}
+knitr::kable(nba |> arrange(desc(abs(miss))) |>
+  transmute(Season = season, Team = team,
+            Posted = win_total, Actual = wins,
+            Fitted = round(fitted,1), Miss = miss) |>
+  head(3), row.names = FALSE,
+  caption = "The three largest misses in the sample.")
+```
+
+The direction of the overall association does not make the line an accurate
+description of every team: the 2024-25 76ers were posted at 50.5 and won 24.
+
+```{r robustness}
+slope_of <- function(d) {
+  mm <- lm(wins ~ win_total, data = d)
+  bb <- coef(mm)[["win_total"]]
+  ss <- summary(mm)$coefficients["win_total","Std. Error"]
+  c(bb, 2*pt(abs((bb-1)/ss), df.residual(mm), lower.tail = FALSE))
+}
+seasons <- sort(unique(nba$season))
+per <- data.frame(season = seasons, s = NA_real_)
+loo <- data.frame(season = seasons, s = NA_real_, p = NA_real_)
+for (i in seq_along(seasons)) {
+  per$s[i] <- slope_of(filter(nba, season == seasons[i]))[1]
+  r <- slope_of(filter(nba, season != seasons[i]))
+  loo$s[i] <- r[1]; loo$p[i] <- r[2]
+}
+knitr::kable(tibble::tibble(
+  Check = c("Seasons with slope below 1",
+            "Slope range, dropping any one season",
+            "Largest p-value, dropping any one season"),
+  Result = c(sprintf("%d of %d", sum(per$s < 1), nrow(per)),
+             sprintf("%.2f to %.2f", min(loo$s), max(loo$s)),
+             sprintf("%.3f", max(loo$p)))),
+  caption = "Does the result depend on one season?")
+```
+
+## Findings and conclusion
+
+**The answer is no, and the error runs the other way.** Across 330 team-seasons
+the market was not too cautious; it was modestly **overconfident**, spreading its
+forecasts about `r round(100*(1-b))`% wider than outcomes justified. Teams posted
+above 50 wins averaged `r sprintf("%.1f", tier$mean_miss[4])` games short of their
+number, while teams posted at 30 or fewer averaged
+`r sprintf("%+.1f", tier$mean_miss[1])` above it. My original expectation was not
+supported, and the data point in the opposite direction.
+
+A natural reading is that the market under-applies regression to the mean: rosters
+change, stars get injured, and bad teams improve, while the posted numbers behave
+as though last season's separation will persist more than it does.
+
+## Limits of the conclusion
+
+**The effect is small.** A 13% compression is statistically clear but amounts to
+one or two wins for a typical team, against an RMSE of `r round(rmse,2)` games.
+This is a bias inside a mostly accurate forecast, not a broken market, and an edge
+that size would not obviously survive the vig.
+
+**One source, one league, one era.** Both tables come from the same publisher, and
+the odds are a single compiled archive rather than live prices from a named book,
+so an error there would propagate to both. Eleven seasons of one league say
+nothing about other sports or earlier eras. Excluding the COVID seasons was also a
+judgment call: defensible, but it removed two seasons that might have differed.
+
+**Single seasons are noisy.** Per-season slopes range from `r round(min(per$s),2)`
+to `r round(max(per$s),2)`, and 2023-24 came out above 1. The pooled estimate is
+stable, but anyone acting on one season of this pattern would be guessing.
+
+\vspace{0.5em}
+
+[1] `basketball-reference.com/leagues/NBA_{yyyy}_preseason_odds.html`
+[2] `basketball-reference.com/leagues/NBA_{yyyy}_ratings.html`

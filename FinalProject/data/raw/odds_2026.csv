@@ -1,0 +1,31 @@
+team,title_odds,win_total,actual_wins,actual_losses,result
+Oklahoma City Thunder,+240,62.5,64,18,over
+Denver Nuggets,+550,53.5,54,28,over
+Cleveland Cavaliers,+750,56.5,52,30,under
+New York Knicks,+900,53.5,53,29,under
+Minnesota Timberwolves,+1300,49.5,49,33,under
+Houston Rockets,+1400,52.5,52,30,under
+Los Angeles Lakers,+1600,46.5,53,29,over
+Los Angeles Clippers,+1800,49.5,42,40,under
+Orlando Magic,+1800,51.5,45,37,under
+Golden State Warriors,+2500,47.5,37,45,under
+Detroit Pistons,+3300,46.5,60,22,over
+Dallas Mavericks,+3500,41.5,26,56,under
+Philadelphia 76ers,+4000,43.5,45,37,over
+Atlanta Hawks,+4000,46.5,46,36,under
+Milwaukee Bucks,+5500,43.5,32,50,under
+Boston Celtics,+6000,41.5,56,26,over
+San Antonio Spurs,+6600,44.5,62,20,over
+Indiana Pacers,+10000,37.5,19,63,under
+Toronto Raptors,+10000,39.5,46,36,over
+Memphis Grizzlies,+12500,39.5,25,57,under
+Miami Heat,+20000,37.5,43,39,over
+New Orleans Pelicans,+30000,30.5,26,56,under
+Phoenix Suns,+50000,30.5,45,37,over
+Portland Trail Blazers,+50000,35.5,42,40,over
+Sacramento Kings,+50000,35.5,22,60,under
+Chicago Bulls,+50000,33.5,31,51,under
+Charlotte Hornets,+100000,27.5,44,38,over
+Brooklyn Nets,+100000,19.5,20,62,over
+Utah Jazz,+100000,18.5,22,60,over
+Washington Wizards,+100000,20.5,17,65,under

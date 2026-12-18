@@ -1,0 +1,31 @@
+team,title_odds,win_total,actual_wins,actual_losses,result
+Boston Celtics,+500,54.5,57,25,over
+Golden State Warriors,+600,52.5,44,38,under
+Milwaukee Bucks,+650,53.5,58,24,over
+Brooklyn Nets,+700,50.5,45,37,under
+Los Angeles Clippers,+700,52.5,44,38,under
+Phoenix Suns,+1000,52.5,45,37,under
+Philadelphia 76ers,+1400,50.5,54,28,over
+Miami Heat,+1600,49.5,44,38,under
+Denver Nuggets,+1800,51.5,53,29,over
+Los Angeles Lakers,+1800,44.5,43,39,under
+Memphis Grizzlies,+2000,49.5,51,31,over
+Dallas Mavericks,+2500,48.5,38,44,under
+Minnesota Timberwolves,+2800,49.5,42,40,under
+Cleveland Cavaliers,+3000,46.5,51,31,over
+Toronto Raptors,+4000,46.5,41,41,under
+Chicago Bulls,+4000,41.5,40,42,under
+New Orleans Pelicans,+4000,45.5,42,40,under
+Atlanta Hawks,+5000,46.5,41,41,under
+New York Knicks,+6600,38.5,47,35,over
+Portland Trail Blazers,+8000,39.5,33,49,under
+Charlotte Hornets,+15000,34.5,27,55,under
+Washington Wizards,+25000,35.5,35,47,under
+Detroit Pistons,+50000,29.5,17,65,under
+Oklahoma City Thunder,+50000,23.5,40,42,over
+Orlando Magic,+50000,26.5,34,48,over
+Indiana Pacers,+50000,24.5,35,47,over
+Sacramento Kings,+50000,34.5,48,34,over
+San Antonio Spurs,+50000,22.5,22,60,under
+Houston Rockets,+50000,23.5,22,60,under
+Utah Jazz,+50000,23.5,37,45,over

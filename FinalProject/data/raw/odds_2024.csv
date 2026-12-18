@@ -1,0 +1,31 @@
+team,title_odds,win_total,actual_wins,actual_losses,result
+Boston Celtics,+450,54.5,64,18,over
+Denver Nuggets,+450,52.5,57,25,over
+Phoenix Suns,+600,51.5,49,33,under
+Milwaukee Bucks,+600,54.5,49,33,under
+Golden State Warriors,+1200,48.5,46,36,under
+Los Angeles Lakers,+1500,47.5,47,35,under
+Miami Heat,+1600,45.5,46,36,over
+Philadelphia 76ers,+1800,48.5,47,35,under
+Los Angeles Clippers,+2200,46.5,51,31,over
+Memphis Grizzlies,+2200,45.5,27,55,under
+Dallas Mavericks,+2500,45.5,50,32,over
+Cleveland Cavaliers,+2500,50.5,48,34,under
+Sacramento Kings,+3500,44.5,46,36,over
+New Orleans Pelicans,+4000,44.5,49,33,over
+New York Knicks,+5000,45.5,50,32,over
+Minnesota Timberwolves,+6600,44.5,56,26,over
+Atlanta Hawks,+8000,42.5,36,46,under
+Toronto Raptors,+8000,36.5,25,57,under
+Oklahoma City Thunder,+10000,44.5,57,25,over
+Chicago Bulls,+12500,37.5,39,43,over
+Brooklyn Nets,+12500,37.5,32,50,under
+Portland Trail Blazers,+12500,28.5,21,61,under
+San Antonio Spurs,+15000,28.5,22,60,under
+Utah Jazz,+25000,35.5,31,51,under
+Orlando Magic,+25000,37.5,47,35,over
+Indiana Pacers,+25000,38.5,47,35,over
+Houston Rockets,+25000,31.5,41,41,over
+Washington Wizards,+50000,24.5,15,67,under
+Charlotte Hornets,+50000,31.5,21,61,under
+Detroit Pistons,+50000,28.5,14,68,under
